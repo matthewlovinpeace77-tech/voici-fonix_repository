@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from urllib.parse import quote
 
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -20,7 +19,7 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "").strip()
 
-app = FastAPI(title="Voicifonix Music Tutor", version="1.0.0")
+app = FastAPI(title="Voicifonix Music Tutor", version="1.1.0")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
@@ -31,7 +30,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault("Permissions-Policy", "camera=(), geolocation=(), microphone=(self)")
-        response.headers.setdefault("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'")
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'",
+        )
         return response
 
 
@@ -51,10 +53,14 @@ class ChatRequest(BaseModel):
 
 def demo_reply(message: str) -> str:
     q = message.lower()
-    if any(w in q for w in ("scale", "scales")): return LESSONS[0]["content"]
-    if any(w in q for w in ("chord", "triad", "harmony")): return LESSONS[1]["content"]
-    if any(w in q for w in ("rhythm", "beat", "meter")): return LESSONS[2]["content"]
-    if any(w in q for w in ("note", "staff", "clef", "treble", "bass")): return LESSONS[3]["content"]
+    if any(w in q for w in ("scale", "scales")):
+        return LESSONS[0]["content"]
+    if any(w in q for w in ("chord", "triad", "harmony")):
+        return LESSONS[1]["content"]
+    if any(w in q for w in ("rhythm", "beat", "meter")):
+        return LESSONS[2]["content"]
+    if any(w in q for w in ("note", "staff", "clef", "treble", "bass")):
+        return LESSONS[3]["content"]
     return "Ask me about notes, scales, chords, rhythm, or reading notation. Configure GEMINI_API_KEY to enable the AI tutor."
 
 
@@ -82,7 +88,12 @@ async def get_lessons() -> dict[str, object]:
             rows = response.json()
         if not isinstance(rows, list):
             raise ValueError("Invalid lessons response")
-        rows = [r for r in rows if isinstance(r, dict) and all(k in r for k in ("id", "title", "category", "content"))]
+        rows = [
+            r for r in rows
+            if isinstance(r, dict)
+            and all(k in r for k in ("id", "title", "category", "content"))
+            and all(isinstance(r[k], str) and r[k].strip() for k in ("id", "title", "category", "content"))
+        ]
         return {"lessons": rows or LESSONS, "source": "supabase" if rows else "built-in"}
     except (httpx.HTTPError, ValueError, TypeError):
         return {"lessons": LESSONS, "source": "built-in"}
@@ -95,10 +106,11 @@ async def chat(body: ChatRequest) -> dict[str, str]:
         raise HTTPException(status_code=422, detail="Please enter a question.")
     if not GEMINI_API_KEY:
         return {"reply": demo_reply(message), "mode": "demo"}
-    model = quote(GEMINI_MODEL, safe="-")
+
+    model = GEMINI_MODEL.replace(" ", "-")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
-        "systemInstruction": {"parts": [{"text": "You are Voicifonix, a patient, encouraging music teacher. Teach music theory, ear training, rhythm, and practice technique clearly. Be concise, include practical examples, and adapt to the learner's level."}]},
+        "systemInstruction": {"parts": [{"text": "You are Voicifonix, a patient, encouraging music teacher. Teach music theory, ear training, rhythm, and practice technique clearly. Be concise, accurate, and supportive."}]},
         "contents": [{"role": "user", "parts": [{"text": message}]}],
         "generationConfig": {"temperature": 0.6, "maxOutputTokens": 450},
     }
@@ -107,10 +119,13 @@ async def chat(body: ChatRequest) -> dict[str, str]:
             response = await client.post(url, params={"key": GEMINI_API_KEY}, json=payload)
             response.raise_for_status()
             data = response.json()
-        parts = data["candidates"][0]["content"]["parts"]
+        candidates = data.get("candidates") if isinstance(data, dict) else None
+        if not candidates:
+            raise ValueError("No Gemini candidates")
+        parts = candidates[0].get("content", {}).get("parts", [])
         reply = "\n".join(p["text"] for p in parts if isinstance(p, dict) and isinstance(p.get("text"), str)).strip()
         if not reply:
             raise ValueError("Empty Gemini response")
         return {"reply": reply, "mode": "gemini"}
-    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="The Gemini tutor is temporarily unavailable. Please try again shortly.") from exc
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+        raise HTTPException(status_code=502, detail="The Gemini tutor is temporarily unavailable. Please try again shortly.")
