@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: notewise-music-tutor
+    name: voicifonix-music-tutor
     runtime: docker
     plan: starter
     healthCheckPath: /health
