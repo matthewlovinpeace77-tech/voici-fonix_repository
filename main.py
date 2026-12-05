@@ -20,7 +20,7 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "").strip()
 
-app = FastAPI(title="NoteWise Music Tutor", version="1.0.0")
+app = FastAPI(title="Voicifonix Music Tutor", version="1.0.0")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
@@ -98,7 +98,7 @@ async def chat(body: ChatRequest) -> dict[str, str]:
     model = quote(GEMINI_MODEL, safe="-")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
-        "systemInstruction": {"parts": [{"text": "You are NoteWise, a patient, encouraging music teacher. Teach music theory, ear training, rhythm, and practice technique clearly. Be concise, include one small exercise, assume a beginner unless told otherwise, and never claim to hear audio that was not provided."}]},
+        "systemInstruction": {"parts": [{"text": "You are Voicifonix, a patient, encouraging music teacher. Teach music theory, ear training, rhythm, and practice technique clearly. Be concise, include practical examples, and adapt to the learner's level."}]},
         "contents": [{"role": "user", "parts": [{"text": message}]}],
         "generationConfig": {"temperature": 0.6, "maxOutputTokens": 450},
     }
