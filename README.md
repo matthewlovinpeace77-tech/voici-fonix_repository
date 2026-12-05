@@ -1,4 +1,4 @@
-# NoteWise — Interactive AI Music Tutor
+# Voicifonix — Interactive AI Music Tutor
 
 Gemini tutor, optional Supabase lesson library, interactive quiz, and browser-local pitch checker.
 
