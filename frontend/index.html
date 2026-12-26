@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10111a">
+    <meta name="description" content="Analyze pitch and key, then explore your music in SATB voice parts.">
+    <title>Voicifonix — Find your voice</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/config.js"></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Voicifonix home">
+        <span class="brand-mark" aria-hidden="true">V</span>
+        <span>voicifonix</span>
+      </a>
+      <span class="topbar-note">Your music, in every voice</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">THE VOCAL PLAYGROUND</p>
+        <h1>Find your voice<br>in <span>every song.</span></h1>
+        <p class="intro">Discover the pitch and key, then hear your melody reimagined for the full SATB range.</p>
+      </section>
+
+      <section class="studio" aria-labelledby="studio-title">
+        <div class="studio-heading">
+          <div>
+            <p class="eyebrow">YOUR STUDIO</p>
+            <h2 id="studio-title">Start with a track</h2>
+          </div>
+          <span class="file-limit">Audio files · up to 25 MB</span>
+        </div>
+
+        <label class="upload-area" for="audio-file">
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <span class="upload-title" id="file-label">Choose an audio file</span>
+          <span class="upload-hint">MP3, WAV, M4A, FLAC and more</span>
+          <input id="audio-file" type="file" accept="audio/*">
+        </label>
+
+        <div class="actions">
+          <button id="analyze-button" class="button button-secondary" type="button" disabled>Analyze pitch &amp; key</button>
+          <button id="split-button" class="button button-primary" type="button" disabled>Make SATB parts <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite">Choose a track to get started.</p>
+
+        <section id="analysis-result" class="result-card" aria-live="polite" hidden>
+          <p class="eyebrow">TRACK ANALYSIS</p>
+          <div class="metrics">
+            <div><span class="metric-label">Detected note</span><strong id="pitch-value">—</strong></div>
+            <div><span class="metric-label">Musical key</span><strong id="key-value">—</strong></div>
+            <div><span class="metric-label">Duration</span><strong id="duration-value">—</strong></div>
+          </div>
+        </section>
+
+        <section id="parts-result" class="result-card parts-card" aria-live="polite" hidden>
+          <p class="eyebrow">YOUR VOICE PARTS</p>
+          <p class="parts-key">Detected key: <strong id="parts-key-value">—</strong></p>
+          <div id="parts-links" class="parts-links"></div>
+        </section>
+      </section>
+      <p class="footnote">Made for the way you hear music.</p>
+    </main>
+  </body>
+</html>

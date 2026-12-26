@@ -1,0 +1,4 @@
+frontend/config.js
+__pycache__/
+*.py[cod]
+.venv/

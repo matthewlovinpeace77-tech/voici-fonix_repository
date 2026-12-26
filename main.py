@@ -14,12 +14,12 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
-app = FastAPI(title="Voici-Fonix Audio Engine")
+app = FastAPI(title="Voicifonix Audio Engine")
 
 # --- Security hardening -----------------------------------------------------
 # CORS: locked to real frontend origins only (env-driven, no wildcard). Set
-# ALLOWED_ORIGINS as a comma-separated list on the Render service, e.g.
-# "https://voicifonix.com,https://app.voicifonix.com".
+# ALLOWED_ORIGINS as a comma-separated list on the Cloud Run service, e.g.
+# "https://voicifonix.onrender.com,https://app.voicifonix.com".
 _default_origins = "http://localhost:3000,http://localhost:5173"
 ALLOWED_ORIGINS = [
     o.strip() for o in os.getenv("ALLOWED_ORIGINS", _default_origins).split(",") if o.strip()
@@ -34,7 +34,7 @@ app.add_middleware(
 
 # Host header validation: rejects requests claiming to be for a host this
 # service doesn't own (defends against host-header poisoning / cache attacks).
-_default_hosts = "voici-fonix-gh.onrender.com,localhost,127.0.0.1"
+_default_hosts = "*.run.app,localhost,127.0.0.1"
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", _default_hosts).split(",") if h.strip()]
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 

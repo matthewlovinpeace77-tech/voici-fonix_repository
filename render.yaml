@@ -1,13 +1,9 @@
 services:
   - type: web
-    name: voici-fonix_gh
-    env: docker
-    plan: free
-    region: oregon
-    dockerfilePath: ./Dockerfile
-    healthCheckPath: /health
+    name: voicifonix
+    runtime: static
+    buildCommand: node scripts/build-frontend.mjs
+    staticPublishPath: ./frontend
     envVars:
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
+      - key: AUDIO_API_URL
         sync: false
