@@ -1,15 +1,13 @@
 services:
   - type: web
-    name: voicifonix-music-tutor
-    runtime: docker
-    plan: starter
+    name: voici-fonix_gh
+    env: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: GEMINI_MODEL
-        value: gemini-2.5-flash
       - key: SUPABASE_URL
         sync: false
-      - key: SUPABASE_ANON_KEY
+      - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
