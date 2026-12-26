@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Voici-Fonix — Vocal Analyzer</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23141110%22/><circle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22%23C8714F%22/></svg>" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark">voici</span><span class="brand-i">i</span><span class="brand-mark">-fonix</span>
+      </div>
+      <span class="badge">audio engine: live</span>
+    </header>
+
+    <section class="hero">
+      <h1>Analyze a voice or song</h1>
+      <p class="sub">Upload a clip — the engine detects pitch, musical key, and duration using real pitch-tracking, not a mock.</p>
+    </section>
+
+    <section class="panel">
+      <label class="dropzone" id="dropzone" for="file-input">
+        <input id="file-input" type="file" accept="audio/*" hidden />
+        <span id="drop-label">Choose an audio file (wav, mp3, m4a…)</span>
+      </label>
+
+      <button id="analyze-btn" class="btn-primary" disabled>Analyze</button>
+
+      <div id="status" class="status" hidden></div>
+
+      <div id="result" class="result" hidden>
+        <div class="result-grid">
+          <div class="stat">
+            <span class="stat-label">Detected note</span>
+            <span class="stat-value" id="r-note">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Frequency</span>
+            <span class="stat-value" id="r-hz">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Musical key</span>
+            <span class="stat-value" id="r-key">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Duration</span>
+            <span class="stat-value" id="r-dur">—</span>
+          </div>
+        </div>
+        <div class="confidence">
+          <span class="stat-label">Pitch confidence</span>
+          <div class="confidence-bar"><div class="confidence-fill" id="r-conf-fill"></div></div>
+          <span id="r-conf-text" class="confidence-text">—</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="parts">
+      <p class="parts-label">SATB voice parts (rendered on split)</p>
+      <div class="parts-row">
+        <span class="part-chip part-soprano">Soprano</span>
+        <span class="part-chip part-alto">Alto</span>
+        <span class="part-chip part-tenor">Tenor</span>
+        <span class="part-chip part-bass">Bass</span>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span id="engine-status">checking engine…</span>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
