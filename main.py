@@ -6,67 +6,19 @@ from typing import Optional
 import numpy as np
 import librosa
 import soundfile as sf
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 
 app = FastAPI(title="Voici-Fonix Audio Engine")
 
-# --- Security hardening -----------------------------------------------------
-# CORS: locked to real frontend origins only (env-driven, no wildcard). Set
-# ALLOWED_ORIGINS as a comma-separated list on the Render service, e.g.
-# "https://voicifonix.com,https://app.voicifonix.com".
-_default_origins = "http://localhost:3000,http://localhost:5173"
-ALLOWED_ORIGINS = [
-    o.strip() for o in os.getenv("ALLOWED_ORIGINS", _default_origins).split(",") if o.strip()
-]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
-
-# Host header validation: rejects requests claiming to be for a host this
-# service doesn't own (defends against host-header poisoning / cache attacks).
-_default_hosts = "voici-fonix-gh.onrender.com,localhost,127.0.0.1"
-ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", _default_hosts).split(",") if h.strip()]
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
-
-# Rate limiting: per-IP, so one client can't hammer the (CPU-heavy) audio
-# endpoints or run up Supabase storage costs.
-limiter = Limiter(key_func=get_remote_address)
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-
-MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))  # 25 MB default
-
-
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["Permissions-Policy"] = "microphone=(), camera=(), geolocation=()"
-    response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
-    return response
-
-
-@app.exception_handler(Exception)
-async def unhandled_exception_handler(request: Request, exc: Exception):
-    # Never leak stack traces / internals to the client.
-    return JSONResponse(status_code=500, content={"status": "error", "detail": "Internal server error"})
-
-
-def _check_upload_size(data: bytes):
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail=f"File exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)}MB limit")
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -157,11 +109,8 @@ def health():
 
 
 @app.post("/api/analyze")
-@limiter.limit("20/minute")
-async def analyze_audio(request: Request, file: UploadFile = File(...)):
-    data = await file.read()
-    _check_upload_size(data)
-    y, sr = load_audio(data)
+async def analyze_audio(file: UploadFile = File(...)):
+    y, sr = load_audio(await file.read())
     return {
         "pitch": analyze_pitch(y, sr),
         "key": detect_key(y, sr),
@@ -171,9 +120,7 @@ async def analyze_audio(request: Request, file: UploadFile = File(...)):
 
 
 @app.post("/api/split")
-@limiter.limit("5/minute")
 async def split_voice_parts(
-    request: Request,
     file: UploadFile = File(...),
     user_id: str = Form(...),
     audio_file_id: str = Form(...),
@@ -181,9 +128,7 @@ async def split_voice_parts(
     start_sec: Optional[float] = Form(None),
     end_sec: Optional[float] = Form(None),
 ):
-    data = await file.read()
-    _check_upload_size(data)
-    y, sr = load_audio(data)
+    y, sr = load_audio(await file.read())
 
     if start_sec is not None and end_sec is not None:
         y = y[int(start_sec * sr): int(end_sec * sr)]
